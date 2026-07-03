@@ -449,7 +449,7 @@ def fast_chain_search(
                                 },
                             }
                         )
-                        if len(best) >= max(max_candidates * 50, 500):
+                        if max_candidates > 0 and len(best) >= max(max_candidates * 50, 500):
                             return best
     return best
 
@@ -462,6 +462,7 @@ def rank_spatially_distinct_candidates(
 ) -> list[dict]:
     candidates.sort(key=lambda c: c["score"], reverse=True)
     accepted = []
+    unlimited = int(max_candidates) <= 0
     x_tol = max(4, int(step_tolerance_px))
     y_tol = max(4, int(y_tolerance_px))
     for cand in candidates:
@@ -488,7 +489,7 @@ def rank_spatially_distinct_candidates(
             continue
         cand["rank"] = len(accepted)
         accepted.append(cand)
-        if len(accepted) >= max_candidates:
+        if not unlimited and len(accepted) >= max_candidates:
             break
     return [{"rank": c.pop("rank"), **c} for c in accepted]
 
@@ -918,12 +919,12 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--out", default=None, help="output directory")
     p.add_argument("--expected-step-px", type=int, default=16)
     p.add_argument("--step-tolerance-px", type=int, default=4)
-    p.add_argument("--threshold-score", type=float, default=3.2)
-    p.add_argument("--min-pair-balance", type=float, default=0.70)
-    p.add_argument("--min-cross-pair-ratio", type=float, default=0.80)
+    p.add_argument("--threshold-score", type=float, default=2.0)
+    p.add_argument("--min-pair-balance", type=float, default=0.45)
+    p.add_argument("--min-cross-pair-ratio", type=float, default=0.50)
     p.add_argument("--saturation-threshold", type=float, default=4090.0)
     p.add_argument("--edge-margin", type=int, default=30)
-    p.add_argument("--max-candidates-per-view", type=int, default=30)
+    p.add_argument("--max-candidates-per-view", type=int, default=0)
     p.add_argument("--smooth-sigma", type=float, default=0.8)
     p.add_argument("--bg-sigma", type=float, default=20.0)
     p.add_argument("--patch-radius", type=int, default=3)
@@ -934,7 +935,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--min-blob-area", type=int, default=1)
     p.add_argument("--max-blob-area", type=int, default=80)
     p.add_argument("--min-spatial-consistency", type=float, default=0.50)
-    p.add_argument("--min-continuity", type=float, default=0.55)
+    p.add_argument("--min-continuity", type=float, default=0.35)
     p.add_argument("--min-contrast", type=float, default=0.10)
     p.add_argument(
         "--slow-exhaustive",
